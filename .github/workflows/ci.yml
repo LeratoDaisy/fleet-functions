@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    services:
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite:latest
+        ports:
+          - 10000:10000
+          - 10001:10001
+          - 10002:10002
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://localhost:10000/devstoreaccount1"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Start practice Graph server
+        run: |
+          if [ -f scripts/practice-graph-server.js ]; then
+            node scripts/practice-graph-server.js > /tmp/practice-graph.log 2>&1 &
+          fi
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:5050/health >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+      - name: Run all tests
+        env:
+          AzureWebJobsStorage: UseDevelopmentStorage=true
+          GRAPH_BASE_URL: http://127.0.0.1:5050
+        run: npm test
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install actionlint
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
+          sudo mv actionlint /usr/local/bin/actionlint
+      - name: Run actionlint
+        run: actionlint -format '{{json .}}'
+
+  npm-audit:
+    name: npm-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
