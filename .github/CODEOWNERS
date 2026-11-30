@@ -1,0 +1,17 @@
+# Default ownership
+* @LeratoDaisy
+
+# Authentication and authorization
+/src/auth/ @LeratoDaisy
+/src/security/ @LeratoDaisy
+/src/handlers/auth* @LeratoDaisy
+
+# CI/CD and automation
+/.github/workflows/ @LeratoDaisy
+/.github/rulesets/ @LeratoDaisy
+/.github/dependabot.yml @LeratoDaisy
+
+# Infrastructure and Azure configuration
+/infra/ @LeratoDaisy
+/host.json @LeratoDaisy
+/local.settings.json @LeratoDaisy
